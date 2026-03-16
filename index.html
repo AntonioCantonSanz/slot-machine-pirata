@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>La Perla Negra - Tragaperras Total</title>
+    <style>
+        /* --- AJUSTES DE IMAGEN --- */
+        :root {
+            --ancho: 130px;
+            --alto-ventana: 195px;
+            --marron: #4a3121;
+        }
+
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            background-image: url(src/fondo.jpg);
+            background-size: cover;
+            color: #f2e1ac;
+            text-align: center;
+        }
+
+        h1 {
+            color: #d4af37;
+        }
+
+        #panel-configuracion,
+        #panel-premios,
+        #maquina,
+        #panel-historial {
+            width: 700px;
+            margin: 15px auto;
+            background-color: var(--marron);
+            border: 5px solid #d4af37;
+            border-radius: 10px;
+            padding: 15px;
+        }
+
+        #caja-rodillos {
+            display: flex;
+            justify-content: space-around;
+            background-color: #110a06;
+            padding: 15px;
+            border-radius: 10px;
+            border: inset 5px #000;
+            min-height: 250px;
+        }
+
+        .columna-rodillo {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .rodillo {
+            width: var(--ancho);
+            height: var(--alto-ventana);
+            background-image: url('src/imagen_pirata.jpg');
+            background-size: auto 780px;
+            background-repeat: repeat-y;
+            border: 4px solid #8b4513;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+
+        .btn-avanzar {
+            background-color: #cd853f;
+            font-weight: bold;
+            cursor: pointer;
+            padding: 5px 10px;
+            border-radius: 5px;
+        }
+
+        .btn-avanzar:disabled {
+            background-color: #555;
+            cursor: not-allowed;
+        }
+
+        #controles {
+            margin-top: 20px;
+        }
+
+        #pantalla-dinero {
+            font-size: 1.5em;
+            color: #ffd700;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        #boton-jugar {
+            background-color: #ce0b0b;
+            color: white;
+            padding: 15px 40px;
+            font-size: 1.3em;
+            cursor: pointer;
+            font-weight: bold;
+            border: 3px solid #ffffff;
+            border-radius: 6px;
+        }
+
+        #boton-jugar:hover {
+            background-color: #ff0000;
+        }
+
+        #boton-jugar:disabled {
+            background-color: #555;
+        }
+
+        #mensaje {
+            height: 30px;
+            margin-top: 10px;
+            font-size: 1.4em;
+            font-weight: bold;
+        }
+
+        .ganar {
+            color: #55ff55;
+        }
+
+        .perder {
+            color: #ff5555;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: center;
+        }
+
+        th,
+        td {
+            border: 1px solid #d4af37;
+            padding: 5px;
+        }
+
+        #lista-historial {
+            text-align: left;
+            background-color: #110a06;
+            padding: 10px;
+            height: 150px;
+            overflow-y: scroll;
+            font-size: 0.9em;
+        }
+
+        .historial-item {
+            border-bottom: 1px dashed #555;
+            padding-bottom: 5px;
+            margin-bottom: 5px;
+        }
+
+        .btn {
+            background-color: #cd853f;
+            color: white;
+            padding: 10px 20px;
+            font-size: 1em;
+            cursor: pointer;
+            font-weight: bold;
+            border: 2px solid #ffffff;
+            border-radius: 5px;
+        }
+
+        .btn:hover {
+            background-color: #8d5b1d;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Tragaperras Pirata - La Definitiva</h1>
+
+    <div id="panel-configuracion">
+        <label>Número de rodillos (Mín 2, Máx 10): </label>
+        <input type="number" id="input-rodillos" value="3" min="2" max="10" class="btn">
+        <button onclick="construirMaquina()" class="btn">Construir Máquina</button>
+    </div>
+
+    <div id="panel-premios">
+        <h3>Tabla de Premios</h3>
+        <table>
+            <tr>
+                <th>Combinación</th>
+                <th>Premio Actual</th>
+            </tr>
+            <tr>
+                <td>Calaveras</td>
+                <td id="premio-calavera">--</td>
+            </tr>
+            <tr>
+                <td>Cofres</td>
+                <td id="premio-cofre">--</td>
+            </tr>
+            <tr>
+                <td>Brújulas</td>
+                <td id="premio-brujula">--</td>
+            </tr>
+            <tr>
+                <td>Cualquier otra cosa (Ron, Sombrero, Moneda)</td>
+                <td id="premio-basico">--</td>
+            </tr>
+        </table>
+    </div>
+
+    <div id="maquina">
+        <div id="caja-rodillos"></div>
+        <div id="mensaje">¡Bienvenido a bordo!</div>
+        <div id="controles">
+            <div id="pantalla-dinero">Bolsa de Oro: <span id="dinero">100</span> €</div>
+            <button id="boton-jugar" onclick="jugar()" disabled>Cargando...</button>
+        </div>
+    </div>
+
+    <div id="panel-historial">
+        <h3>Historial (Cuaderno de Bitácora)</h3>
+        <div id="lista-historial"></div>
+    </div>
+
+    <script>
+        var salto = 130;
+        var topeVueltas = salto * 6;
+        var miDinero = 100;
+        var coste = 5;
+        var numRodillos = 3;
+        var avanceUsado = false;
+        var dineroAlEmpezarRonda = 100;
+        var rodillos = [];
+        var resultados = [];
+        var botonesAvance = [];
+        var nombresDibujos = ["Calavera", "Cofre", "Brújula", "Ron", "Sombrero", "Moneda"];
+
+        var textoDinero = document.getElementById('dinero');
+        var botonJugar = document.getElementById('boton-jugar');
+        var textoMensaje = document.getElementById('mensaje');
+        var cajaRodillos = document.getElementById('caja-rodillos');
+        var cajaHistorial = document.getElementById('lista-historial');
+
+        function construirMaquina() {
+            numRodillos = document.getElementById('input-rodillos').value;
+
+            if (numRodillos < 2) numRodillos = 2;
+            if (numRodillos > 10) numRodillos = 10;
+            document.getElementById('input-rodillos').value = numRodillos;
+
+            cajaRodillos.innerHTML = "";
+            rodillos = [];
+            resultados = [];
+            botonesAvance = [];
+
+            for (var i = 0; i < numRodillos; i++) {
+                var columna = document.createElement("div");
+                columna.className = "columna-rodillo";
+
+                var nuevoRodillo = document.createElement("div");
+                nuevoRodillo.className = "rodillo";
+                nuevoRodillo.style.backgroundPosition = "50% 0px";
+
+                var botonAvanzar = document.createElement("button");
+                botonAvanzar.className = "btn-avanzar";
+                botonAvanzar.textContent = "Avanzar";
+                botonAvanzar.disabled = true;
+
+                // eL setado "onclick" se asigna con una función que llama a hacerAvanceManual con el índice del rodillo correspondiente.
+                // Esto permite que cada botón de avance sepa a qué rodillo está asociado.
+                botonAvanzar.setAttribute("onclick", "hacerAvanceManual(" + i + ")");
+
+                columna.appendChild(nuevoRodillo);
+                columna.appendChild(botonAvanzar);
+                cajaRodillos.appendChild(columna);
+
+                rodillos.push(nuevoRodillo);
+                botonesAvance.push(botonAvanzar);
+                resultados.push(0);
+            }
+
+            calcularPremiosDinamicos();
+
+            botonJugar.disabled = false;
+            botonJugar.textContent = "Girar (5€)";
+            textoMensaje.textContent = "¡Máquina de " + numRodillos + " rodillos lista!";
+            textoMensaje.className = "";
+        }
+
+        function calcularPremiosDinamicos() {
+            document.getElementById('premio-calavera').textContent = (numRodillos * 15) + " €";
+            document.getElementById('premio-cofre').textContent = (numRodillos * 10) + " €";
+            document.getElementById('premio-brujula').textContent = (numRodillos * 5) + " €";
+            document.getElementById('premio-basico').textContent = (numRodillos * 2) + " €";
+        }
+
+        function jugar() {
+            if (miDinero < coste) return;
+
+            dineroAlEmpezarRonda = miDinero;
+            miDinero = miDinero - coste;
+            avanceUsado = false;
+
+            actualizarPantalla();
+            botonJugar.disabled = true;
+            botonJugar.textContent = "¡Girando...";
+
+            for (var i = 0; i < numRodillos; i++) {
+                botonesAvance[i].disabled = true;
+            }
+
+            textoMensaje.textContent = "¡Girando...";
+            textoMensaje.className = "";
+
+            for (var i = 0; i < numRodillos; i++) {
+                //Math.random() genera un decimal entre 0 y 0.99. al multiplicar por 6 y usar Math.floor (quitar decimales), nos da siempre un número entero entre 0 y 5.
+                var numeroAzar = Math.floor(Math.random() * 6);
+                girarUnRodillo(i, numeroAzar);
+            }
+
+            setTimeout(terminarTirada, 2600);
+        }
+
+        function terminarTirada() {
+            comprobarPremio(false);
+
+            if (miDinero >= coste) {
+                botonJugar.disabled = false;
+                botonJugar.textContent = "Girar (5€)";
+            }
+
+            if (avanceUsado === false) {
+                for (var i = 0; i < numRodillos; i++) {
+                    botonesAvance[i].disabled = false;
+                }
+            }
+        }
+
+        function girarUnRodillo(posicion, dibujoAleatorio) {
+            var rodilloActual = rodillos[posicion];
+            rodilloActual.style.transition = 'none';
+
+            var dibujoAnterior = resultados[posicion];
+            var posicionY = -(dibujoAnterior * salto);
+            var vueltasExtra = 4 * topeVueltas;
+
+            rodilloActual.style.backgroundPosition = "50% " + (posicionY + vueltasExtra) + "px";
+
+            //offsetHeight fuerza al navegador a recalcular el diseño (reflow). Es un truco para que la transición CSS se reinicie de golpe 
+            rodilloActual.offsetHeight;
+
+            var tiempo = 1.5 + (posicion * 0.5);
+            rodilloActual.style.transition = "background-position " + tiempo + "s ease-out";
+
+            var posicionFinalY = -(dibujoAleatorio * salto);
+            rodilloActual.style.backgroundPosition = "50% " + posicionFinalY + "px";
+
+            resultados[posicion] = dibujoAleatorio;
+        }
+
+        function hacerAvanceManual(posicion) {
+            if (avanceUsado === true) return;
+
+            avanceUsado = true;
+            dineroAlEmpezarRonda = miDinero;
+
+            for (var i = 0; i < numRodillos; i++) {
+                botonesAvance[i].disabled = true;
+            }
+
+            if (resultados[posicion] === 5) {
+                resultados[posicion] = 0;
+            } else {
+                resultados[posicion] = resultados[posicion] + 1;
+            }
+
+            var rodilloActual = rodillos[posicion];
+            rodilloActual.style.transition = "background-position 0.5s ease-out";
+            var posicionFinalY = -(resultados[posicion] * salto);
+            rodilloActual.style.backgroundPosition = "50% " + posicionFinalY + "px";
+
+            setTimeout(terminarAvance, 600);
+        }
+
+        function terminarAvance() {
+            comprobarPremio(true);
+        }
+
+        function comprobarPremio(esAvance) {
+            var todosIguales = true;
+            var primerDibujo = resultados[0];
+
+            for (var i = 1; i < numRodillos; i++) {
+                if (resultados[i] !== primerDibujo) {
+                    todosIguales = false;
+                }
+            }
+
+            var dineroGanado = 0;
+
+            if (todosIguales === true) {
+                if (primerDibujo === 0) {
+                    dineroGanado = numRodillos * 15;
+                } else if (primerDibujo === 1) {
+                    dineroGanado = numRodillos * 10;
+                } else if (primerDibujo === 2) {
+                    dineroGanado = numRodillos * 5;
+                } else {
+                    dineroGanado = numRodillos * 2;
+                }
+
+                textoMensaje.textContent = "¡BOTÍN! Ganas " + dineroGanado + "€";
+                textoMensaje.className = "ganar";
+            } else {
+                textoMensaje.textContent = "Alimenta a los tiburones.";
+                textoMensaje.className = "perder";
+            }
+
+            miDinero = miDinero + dineroGanado;
+            actualizarPantalla();
+            escribirEnHistorial(dineroGanado, esAvance);
+        }
+
+        function escribirEnHistorial(ganado, esAvance) {
+            var nuevoParrafo = document.createElement("div");
+            nuevoParrafo.className = "historial-item";
+
+            var texto = "Dinero inicial: " + dineroAlEmpezarRonda + "€. ";
+
+            if (esAvance === true) {
+                texto = texto + "(USÓ AVANCE) -> ";
+            } else {
+                texto = texto + "(TIRADA NORMAL) -> ";
+            }
+
+            texto = texto + "Salió: [";
+            for (var i = 0; i < numRodillos; i++) {
+                var numDibujo = resultados[i];
+                var nombre = nombresDibujos[numDibujo];
+                texto = texto + nombre;
+                if (i < numRodillos - 1) {
+                    texto = texto + ", ";
+                }
+            }
+            texto = texto + "]. ";
+
+            if (ganado > 0) {
+                texto = texto + "Resultado: GANADO +" + ganado + "€. ";
+            } else {
+                texto = texto + "Resultado: PERDIDO. ";
+            }
+
+            texto = texto + "Dinero final: " + miDinero + "€";
+
+            nuevoParrafo.textContent = texto;
+            cajaHistorial.appendChild(nuevoParrafo);
+
+            cajaHistorial.scrollTop = cajaHistorial.scrollHeight;
+        }
+
+        function actualizarPantalla() {
+            textoDinero.textContent = miDinero;
+            if (miDinero < coste) {
+                botonJugar.disabled = true;
+                botonJugar.textContent = "Sin Oro";
+            }
+        }
+
+        construirMaquina();
+
+    </script>
+</body>
+
+</html>

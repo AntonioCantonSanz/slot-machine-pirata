@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Las Vegas Neon Super Pro</title>
+    <style>
+        :root {
+            --neon-pink: #ff00ff;
+            --neon-blue: #00ffff;
+            --neon-yellow: #ffff00;
+            --neon-blue-dark: #00cccc;
+            --bg-color: #0d0d1a;
+            --sprite-size: 100px;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: linear-gradient(315deg, #0d0d1a 0%, #1a1a3a 74%);
+            color: white;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            color: var(--neon-pink);
+            font-size: 4em;
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            font-weight: bold;
+            margin-bottom: 5px;
+            text-shadow: 0 0 10px var(--neon-pink), 0 0 20px var(--neon-pink), 0 0 30px var(--neon-pink);
+        }
+
+        /* Paneles y Controles */
+        .dashboard {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid var(--neon-blue);
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.2);
+            margin-bottom: 20px;
+        }
+
+        .stat-box { font-size: 1.2em; font-weight: bold; }
+        .money { color: #00ff00; font-size: 1.5em; text-shadow: 0 0 10px #00ff00;}
+        
+        button, input[type="number"] {
+            background: transparent;
+            color: var(--neon-blue);
+            border: 2px solid var(--neon-blue);
+            padding: 10px 20px;
+            font-size: 1em;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.3);
+            margin: 5px;
+        }
+
+        button:hover:not(:disabled) {
+            background: var(--neon-blue);
+            color: var(--bg-color);
+            box-shadow: 0 0 20px var(--neon-blue);
+        }
+
+        button:active {
+            box-shadow: 0 0 5px var(--neon-blue);
+            transform: translateY(2px);
+        }
+
+        button:disabled {
+            border-color: #555;
+            color: #555;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        input[type="number"] {
+            width: 60px;
+            text-align: center;
+            color: white;
+        }
+
+        /* Máquina Tragaperras */
+        .machine {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 30px 0;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 5px solid var(--neon-pink);
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(255, 0, 255, 0.4);
+            position: relative;
+            min-height: 400px;
+        }
+
+        .reels-wrapper {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 5px;
+            position: relative;
+        }
+
+        .reels-wrapper::before {
+            content: "LÍNEA DE PREMIO";
+            position: absolute;
+            top: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: var(--neon-yellow);
+            font-size: 1.2em;
+            font-weight: bold;
+            text-shadow: 0 0 10px var(--neon-yellow);
+        }
+
+        .reel-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Altura de 150px para mostrar 1 imagen entera (100px) y media de la siguiente (50px) - Tramo 0-3 */
+        .reel-window {
+            width: var(--sprite-size);
+            height: 150px; 
+            overflow: hidden;
+            border: 3px solid #fff;
+            border-radius: 5px;
+            background: #000;
+            position: relative;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.8);
+        }
+
+        .reel-strip {
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.5s cubic-bezier(0.25, 0.1, 0.25, 1);
+        }
+
+        .symbol {
+            width: var(--sprite-size);
+            height: var(--sprite-size);
+            background-image: var(--sprite-img);
+            background-size: 100% 700%; /* 7 imágenes en el sprite */
+        }
+
+        /* Botones de Avance (Nudge) estilo Neón */
+        .nudge-controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .nudge-btn {
+            border-color: var(--neon-blue-dark);
+            color: var(--neon-blue-dark);
+            font-size: 1.2em;
+            padding: 10px;
+            border-radius: 50%; 
+        }
+        .nudge-btn:hover:not(:disabled) {
+            background: var(--neon-blue-dark);
+            color: white;
+            box-shadow: 0 0 15px var(--neon-blue-dark);
+        }
+        .nudge-btn:disabled {
+            border-color: #333;
+            color: #333;
+        }
+
+        /* Mensajes */
+        #message {
+            font-size: 1.5em;
+            min-height: 40px;
+            margin: 10px 0;
+            color: var(--neon-yellow);
+            text-shadow: 0 0 10px var(--neon-yellow);
+        }
+
+        /* Paneles Inferiores */
+        .info-panels-bottom {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+            text-align: left;
+            margin-top: 20px;
+        }
+
+        .panel {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid #444;
+            border-radius: 10px;
+            padding: 15px;
+            flex: 1;
+            min-width: 300px;
+            max-width: 600px;
+            color: #fff;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 0.9em;
+        }
+
+        th, td {
+            border: 1px solid #333;
+            padding: 8px;
+            text-align: center;
+        }
+        th { background-color: #222; color: var(--neon-blue); }
+
+        .win-row { color: #00ff00; text-shadow: 0 0 5px #00ff00;}
+        .loss-row { color: var(--neon-pink); }
+
+        /* Animación premio */
+        @keyframes pulseWin {
+            0% { transform: scale(1); box-shadow: 0 0 30px rgba(255, 0, 255, 0.4); }
+            50% { transform: scale(1.02); box-shadow: 0 0 50px rgba(212, 175, 55, 0.7); border-color: var(--neon-yellow);}
+            100% { transform: scale(1); box-shadow: 0 0 30px rgba(255, 0, 255, 0.4); }
+        }
+        .winner-machine { animation: pulseWin 0.5s ease 3; }
+
+    </style>
+</head>
+<body>
+
+    <h1>Las Vegas NEON Super Pro 💎🎰</h1>
+
+    <div class="dashboard">
+        <div class="stat-box">Crédito: <span id="moneyDisplay" class="money">100 €</span></div>
+        <div class="stat-box">Apuesta Tira: <span id="costDisplay">5 €</span></div>
+        <div class="stat-box">
+            Rodillos: 
+            <input type="number" id="reelCountInput" min="2" max="10" value="3">
+            <button onclick="applyConfig()">Aplicar</button>
+        </div>
+        <button id="spinBtn" onclick="spin()">Girar Máquina</button>
+    </div>
+
+    <div id="message">¡Dale a Girar para ganar en Sin City!</div>
+
+    <div class="machine" id="machine">
+        
+        <div class="reels-wrapper" id="reels-wrapper">
+            </div>
+
+    </div>
+
+    <div class="info-panels-bottom">
+        <div class="panel">
+            <h3 style="color:var(--neon-pink); margin-top:0;">🏆 Tabla de Premios (Personalizados)</h3>
+            <p><i>Premios dinámicos según el número de rodillos (R). La apuesta es 5€.</i></p>
+            <table>
+                <thead>
+                    <tr><th>Combinación</th><th>Premio (Formula o Valor)</th></tr>
+                </thead>
+                <tbody id="prizesTableBody">
+                    </tbody>
+            </table>
+        </div>
+
+        <div class="panel">
+            <h3 style="color:var(--bar-metal); margin-top:0;">📜 Historial de Partidas</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Inicio</th><th>Resultado</th><th>Fin</th><th>Ganancia</th>
+                    </tr>
+                </thead>
+                <tbody id="historyBody">
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+<script>
+    // --- ESTADO DE LA APLICACIÓN ---
+    let money = 100;
+    const costPerSpin = 5;
+    let reelsCount = 3;
+    let reelsData = []; // [{current: 0, next: 0}, ...]
+    const numSymbols = 7; // Listado de símbolos Vegas detallados
+    let canNudge = false;
+    let nudgeCountRemaining = 0; // Para el extra de puntos de avance tras pérdida
+
+    // --- GENERADOR DE SPRITE Y SONIDOS (Puntos Extra) ---
+    function generateSprite() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 100; canvas.height = 700;
+        const ctx = canvas.getContext('2d');
+        const emojis = ['💎', '7️⃣', '🔔', '🍒', '🍋', '🍀', '⭐']; // Símbolos Vegas limpios
+        ctx.font = '60px Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for(let i=0; i<numSymbols; i++) {
+            // Fondo oscuro para los símbolos
+            ctx.fillStyle = '#111';
+            ctx.fillRect(0, i*100, 100, 100);
+            ctx.fillText(emojis[i], 50, i*100 + 50);
+        }
+        document.documentElement.style.setProperty('--sprite-img', `url(${canvas.toDataURL()})`);
+    }
+
+    // Sintetizador básico de Web Audio API para sonidos 
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    let audioCtx;
+    function initAudio() { if(!audioCtx) audioCtx = new AudioContext(); }
+
+    function playSound(type) {
+        if(!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        osc.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+
+        if(type === 'spin') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 1.2); 
+            gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 1.2);
+            osc.start(); osc.stop(audioCtx.currentTime + 1.2);
+        } else if(type === 'win') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+            osc.frequency.setValueAtTime(600, audioCtx.currentTime + 0.1);
+            osc.frequency.setValueAtTime(800, audioCtx.currentTime + 0.2);
+            osc.frequency.setValueAtTime(1000, audioCtx.currentTime + 0.3); 
+            gainNode.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.6);
+        } else if(type === 'nudge') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(700, audioCtx.currentTime); 
+            gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.15);
+        } else if(type === 'apply') {
+             osc.type = 'sine';
+             osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+             gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+             osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+        }
+    }
+
+    // --- LÓGICA PRINCIPAL ---
+
+    function initMachine() {
+        generateSprite();
+        applyConfig();
+        updateMoneyUI();
+    }
+
+    function applyConfig() {
+        initAudio();
+        const inputVal = parseInt(document.getElementById('reelCountInput').value);
+        if(inputVal >= 2 && inputVal <= 10) reelsCount = inputVal;
+        
+        const machineWrapperDiv = document.getElementById('reels-wrapper');
+        machineWrapperDiv.innerHTML = '';
+        reelsData = [];
+
+        // Generación dinámica de rodillos (Tramo 0-2)
+        for(let i = 0; i < reelsCount; i++) {
+            const currentSym = Math.floor(Math.random() * numSymbols);
+            const nextSym = Math.floor(Math.random() * numSymbols);
+            reelsData.push({ current: currentSym, next: nextSym });
+
+            const reelHTML = `
+                <div class="reel-container">
+                    <div class="reel-window">
+                        <div class="reel-strip" id="strip-${i}">
+                            <div class="symbol" style="background-position: 0 -${currentSym * 100}px"></div>
+                            <div class="symbol" style="background-position: 0 -${nextSym * 100}px"></div>
+                        </div>
+                    </div>
+                    <button class="nudge-btn" id="nudge-${i}" onclick="nudge(${i})" disabled>👇</button>
+                </div>
+            `;
+            machineWrapperDiv.insertAdjacentHTML('beforeend', reelHTML);
+        }
+        updatePrizesTable(); // Actualizar tabla de premios dinámicos (Tramo 0-2)
+        document.getElementById('message').innerText = `Máquina Neon configurada con ${reelsCount} rodillos.`;
+        if(audioCtx) playSound('apply');
+    }
+
+    function updatePrizesTable() {
+        // Tabla de Premios Personalizados Dinámicos (Tramo 0-2)
+        const tbody = document.getElementById('prizesTableBody');
+        const emojis = drawEmojisForTable();
+        
+        tbody.innerHTML = `
+            <tr><td>PLENO DIAMANTES (${reelsCount} × 💎)</td><td>120€ × ${reelsCount} × 3</td></tr>
+            <tr><td>ESCALERA (${emojis})</td><td>5€ × ${reelsCount}</td></tr>
+            <tr><td>CENTRAL 7s (Al menos 2 × 7️⃣)</td><td>15€</td></tr>
+            <tr><td>CENTRAL CAMPANAS (Al menos 2 × 🔔)</td><td>10€</td></tr>
+        `;
+    }
+    
+    function drawEmojisForTable() {
+         const emojisArr = ['💎', '7️⃣', '🔔', '🍒', '🍋']; 
+         const subset = [];
+         for(let i=0; i<Math.min(reelsCount, emojisArr.length); i++) {
+             subset.push(emojisArr[i]);
+         }
+         return subset.join(" ");
+    }
+
+    function spin() {
+        initAudio(); // Inicializa audio por interacción de usuario
+        if (money < costPerSpin) {
+            document.getElementById('message').innerText = "¡No tienes suficiente crédito!";
+            return;
+        }
+
+        // Cobrar jugada
+        const startMoney = money;
+        money -= costPerSpin;
+        updateMoneyUI();
+        playSound('spin');
+
+        document.getElementById('spinBtn').disabled = true;
+        document.getElementById('reelCountInput').disabled = true;
+        canNudge = false;
+        disableAllNudges();
+
+        // Animar y calcular nuevos valores para CADA rodillo (Función reutilizable - Tramo 0-5)
+        reelsData.forEach((reel, index) => {
+            reel.current = Math.floor(Math.random() * numSymbols);
+            reel.next = Math.floor(Math.random() * numSymbols);
+            animateReelSpin(index, reel.current, reel.next);
+        });
+
+        // Simular tiempo de giro más largo (1.2s)
+        setTimeout(() => {
+            const result = checkWin(startMoney, false); // false = es giro, no nudge
+            if(!result.won) {
+                canNudge = true; // Permitir avance si no se ha ganado
+                enableAllNudges();
+                // Extra de puntos de avance aleatorios
+                nudgeCountRemaining = Math.floor(Math.random() * 3) + 1; // 1-3 puntos 👇
+                document.getElementById('message').innerText = `¡Casi! Tienes ${nudgeCountRemaining} puntos de avance👇. ¡Úsalos!`;
+            } else {
+                document.getElementById('message').innerText = `¡PREMIO EN SIN CITY! Has ganado ${result.prize}€.`;
+            }
+            document.getElementById('spinBtn').disabled = false;
+            document.getElementById('reelCountInput').disabled = false;
+        }, 1200);
+    }
+
+    function animateReelSpin(index, current, next) {
+        const strip = document.getElementById(`strip-${index}`);
+        strip.style.transition = 'none'; // Quitar transición suave
+        // Reset a una posición intermedia lejana
+        strip.innerHTML = `
+            <div class="symbol" style="background-position: 0 -${Math.floor(Math.random()*numSymbols)*100}px"></div>
+            <div class="symbol" style="background-position: 0 -${Math.floor(Math.random()*numSymbols)*100}px"></div>
+        `;
+        // Volver a aplicar transition suave y actualizar visuales
+        setTimeout(() => {
+            strip.style.transition = 'transform 0.5s cubic-bezier(0.25, 0.1, 0.25, 1)';
+            updateReelVisuals(index, current, next);
+        }, 50);
+    }
+
+    function updateReelVisuals(index, current, next) {
+        const strip = document.getElementById(`strip-${index}`);
+        // Actualizamos el contenido visual de la tira 
+        strip.innerHTML = `
+            <div class="symbol" style="background-position: 0 -${current * 100}px"></div>
+            <div class="symbol" style="background-position: 0 -${next * 100}px"></div>
+        `;
+    }
+
+    function nudge(index) {
+        if(!canNudge || nudgeCountRemaining <= 0) return;
+        playSound('nudge');
+        
+        // El 'next' pasa a ser 'current', y generamos un nuevo 'next'
+        reelsData[index].current = reelsData[index].next;
+        reelsData[index].next = Math.floor(Math.random() * numSymbols);
+        
+        updateReelVisuals(index, reelsData[index].current, reelsData[index].next);
+
+        nudgeCountRemaining--;
+
+        // Volver a comprobar premio (el historial lo guardamos como si fuera del giro original con flag)
+        const result = checkWin(money + costPerSpin, true); // true = es nudge
+        if(result.won) {
+            document.getElementById('message').innerText = `¡Avance magistral! Has ganado ${result.prize}€.`;
+            canNudge = false; // Deshabilitar avances tras ganar
+            disableAllNudges();
+        } else if (nudgeCountRemaining > 0) {
+            document.getElementById('message').innerText = `Te quedan ${nudgeCountRemaining} puntos de avance👇.`;
+        } else {
+             document.getElementById('message').innerText = "Vaya, se acabaron los avances.";
+             canNudge = false;
+             disableAllNudges();
+        }
+    }
+
+    function checkWin(startMoney, isNudge) {
+        // Obtenemos los valores actuales (fila de premio)
+        const resultArr = reelsData.map(r => r.current);
+        let won = false;
+        let prize = 0;
+        let type = "";
+
+        // Comprobación de Combinaciones Dinámicas (Tramo 0-2 y 0-3)
+        const allDiamantes = resultArr.every(val => val === 0); // 0 = 💎 
+        const allSame = resultArr.every(val => val === resultArr[0]);
+        
+        // ESCALERA
+        let isStraight = true;
+        const straightArray = [0, 1, 2, 3, 4, 5, 6];
+        for(let i=0; i < resultArr.length; i++) {
+            if(resultArr[i] !== straightArray[i]) {
+                isStraight = false; break;
+            }
+        }
+
+        // PAREJAS (al menos 2 iguales de ciertos símbolos de alto valor)
+        const counts = {};
+        let hasPairCampanas = false; // 2 = 🔔
+        let hasPairSetes = false; // 1 = 7️⃣
+        resultArr.forEach(x => { counts[x] = (counts[x] || 0) + 1; });
+        if(counts[2] >= 2) hasPairCampanas = true;
+        if(counts[1] >= 2) hasPairSetes = true;
+
+        // Asignar premios según jerarquía y número de rodillos (Tramo 0-2)
+        if(allDiamantes && reelsCount >= 3) {
+            prize = costPerSpin * reelsCount * 3;
+            type = "¡PLENO DIAMANTES!";
+            won = true;
+        } else if (allSame) {
+             prize = costPerSpin * reelsCount * 2;
+             type = "¡PLENO!";
+             won = true;
+        } else if (isStraight && reelsCount >= 2) {
+            prize = costPerSpin * reelsCount;
+            type = "¡ESCALERA!";
+            won = true;
+        } else if (hasPairSetes && reelsCount >= 2) {
+             prize = 15;
+             type = "¡CENTRAL (7️⃣x2)!";
+             won = true;
+        } else if (hasPairCampanas && reelsCount >= 2) {
+            prize = 10;
+            type = "¡PAR (🔔x2)!";
+            won = true;
+        }
+
+        if(won) {
+            money += prize;
+            playSound('win');
+            document.getElementById('machine').classList.add('winner-machine');
+            setTimeout(() => document.getElementById('machine').classList.remove('winner-machine'), 1500);
+        }
+
+        updateMoneyUI();
+
+        // Solo guardamos en el historial si es el final de la acción
+        addHistory(startMoney, resultArr, won, prize, money, type, isNudge);
+
+        return { won, prize };
+    }
+
+    function disableAllNudges() {
+        document.querySelectorAll('.nudge-btn').forEach(btn => btn.disabled = true);
+    }
+    function enableAllNudges() {
+        document.querySelectorAll('.nudge-btn').forEach(btn => btn.disabled = false);
+    }
+
+    function updateMoneyUI() {
+        document.getElementById('moneyDisplay').innerText = money + " €";
+    }
+
+    // Historial de Partidas (Tramo 0-2)
+    function addHistory(startM, symbolsArr, won, prize, finalM, winType, isNudge) {
+        // Convertimos los números a emojis limpios Vegas
+        const emojis = ['💎', '7️⃣', '🔔', '🍒', '🍋', '🍀', '⭐'];
+        const visualResult = symbolsArr.map(s => emojis[s]).join(" ");
+        
+        const tbody = document.getElementById('historyBody');
+        const tr = document.createElement('tr');
+        tr.className = won ? 'win-row' : 'loss-row';
+        
+        const change = won ? `+${prize - (isNudge ? 0 : costPerSpin)}€` : `-${costPerSpin}€`;
+        const resultText = won ? `${winType} (${visualResult})` : visualResult;
+
+        tr.innerHTML = `
+            <td>${startM}€</td>
+            <td>${resultText} ${isNudge ? '(Tras Avance 👇)' : ''}</td>
+            <td>${finalM}€</td>
+            <td>${change}</td>
+        `;
+        tbody.prepend(tr); // Añadir al principio
+    }
+
+    // Iniciar máquina al cargar
+    window.onload = initMachine;
+
+</script>
+</body>
+</html>
